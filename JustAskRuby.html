@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Just Ask Ruby! 💌</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Georgia,'Times New Roman',serif; background: #fdf6ee; min-height: 100vh; }
+
+#topbar {
+  background: linear-gradient(135deg,#c93c12 0%,#e85a2a 100%);
+  color: #fff; padding: 13px 22px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 3px 12px rgba(201,60,18,.25);
+  position: sticky; top: 0; z-index: 100;
+}
+.tb-title { font-size: 20px; font-weight: bold; letter-spacing: 1.5px; text-transform: uppercase; }
+.tb-sub   { font-size: 12px; opacity: .85; margin-top: 2px; }
+#tb-right { display: none; flex-direction: column; align-items: flex-end; gap: 2px; }
+#tb-score { font-size: 13px; opacity: .85; }
+
+.wrap { max-width: 660px; margin: 0 auto; padding: 22px 16px 56px; }
+
+.card { background: #fff; border-radius: 14px; padding: 26px; box-shadow: 0 2px 14px rgba(0,0,0,.07); margin-bottom: 16px; border: 1px solid #f0e8dc; }
+.badge { display: inline-block; background: #c93c12; color: #fff; border-radius: 20px; padding: 3px 14px; font-size: 12px; font-weight: bold; letter-spacing: .5px; margin-bottom: 10px; }
+.row-meta { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 12px; color: #9a8a7a; }
+.pb { height: 7px; background: #f0e0d0; border-radius: 4px; overflow: hidden; margin-bottom: 16px; }
+.pf { height: 100%; background: linear-gradient(90deg,#c93c12,#e85a2a); border-radius: 4px; transition: width .4s ease; }
+
+.btn { background: #c93c12; color: #fff; border: none; padding: 12px 28px; border-radius: 10px; font-size: 15px; cursor: pointer; font-family: Georgia,serif; font-weight: bold; letter-spacing: .3px; transition: all .18s; }
+.btn:hover { background: #a82e0c; transform: translateY(-2px); box-shadow: 0 4px 14px rgba(201,60,18,.3); }
+.btn:disabled { background: #bbb; cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-full { width: 100%; }
+.btn-big  { font-size: 17px; padding: 14px 44px; }
+
+.opt { display: block; width: 100%; padding: 12px 16px; margin: 7px 0; background: #fff; border: 2px solid #e0d4c4; border-radius: 10px; cursor: pointer; text-align: left; font-size: 15px; font-family: Georgia,serif; color: #2a1a0a; transition: all .18s; line-height: 1.4; }
+.opt:hover { border-color: #c93c12; background: #fff5ef; transform: translateX(4px); }
+
+input[type=text], input[type=password] { padding: 10px 14px; border: 2px solid #e0d4c4; border-radius: 9px; font-size: 15px; font-family: Georgia,serif; background: #fffaf5; color: #2a1a0a; transition: border-color .18s; }
+input[type=text]:focus, input[type=password]:focus { outline: none; border-color: #c93c12; background: #fff; }
+
+textarea { width: 100%; min-height: 200px; padding: 16px; border: 2px solid #e0d4c4; border-radius: 10px; font-family: Georgia,serif; font-size: 14px; line-height: 1.85; resize: vertical; background: #fffaf5; color: #2a1a0a; transition: border-color .18s; }
+textarea:focus { outline: none; border-color: #c93c12; background: #fff; }
+textarea:disabled { background: #f5f0ea; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 7px; }
+.tag  { display: inline-block; background: #fff; border: 1.5px solid #c93c12; color: #c93c12; border-radius: 20px; padding: 3px 12px; font-size: 12px; white-space: nowrap; }
+
+.chk { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f5ede3; font-size: 14px; }
+.chk:last-child { border-bottom: none; }
+
+.fb-ok   { background: #edfaed; border: 1.5px solid #6dbf6d; border-radius: 10px; padding: 12px 16px; margin-bottom: 11px; }
+.fb-warn { background: #fffbea; border: 1.5px solid #e8c93c; border-radius: 10px; padding: 12px 16px; margin-bottom: 11px; }
+.fb-gram { background: #fff8ee; border: 1.5px solid #e8c43c; border-radius: 10px; padding: 13px 16px; margin-bottom: 11px; }
+.gram-row { padding: 9px 0; border-bottom: 1px solid #f5e8cc; line-height: 1.6; }
+.gram-row:last-child { border-bottom: none; }
+
+.blank  { display: inline-block; width: 82px; border-bottom: 3px solid #c93c12; vertical-align: bottom; margin: 0 3px; }
+.phrase { font-size: 20px; line-height: 1.8; margin-bottom: 12px; color: #2a1a0a; }
+.clue   { background: #fff8f3; border-radius: 9px; padding: 9px 14px; margin-bottom: 20px; font-size: 13px; color: #7a5028; border-left: 3px solid #e8c49c; }
+
+.vfb { padding: 14px; border-radius: 10px; font-weight: bold; }
+.vfb-ok  { background: #edfaed; color: #256325; border: 2px solid #6dbf6d; }
+.vfb-err { background: #fdeaea; color: #7a2020; border: 2px solid #e87a7a; }
+
+.flex-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.score-box { background: linear-gradient(135deg,#c93c12,#e85a2a); color: #fff; border-radius: 14px; padding: 22px 28px; margin-bottom: 22px; text-align: center; box-shadow: 0 4px 18px rgba(201,60,18,.3); }
+
+.letter-pre { white-space: pre-wrap; font-family: Georgia,serif; font-size: 14px; line-height: 1.85; margin: 0; color: #3a2a1a; }
+.letter-ref { white-space: pre-wrap; font-family: Georgia,serif; font-size: 13px; line-height: 1.8; margin: 0; border-left: 3px solid #f0d8cc; padding-left: 14px; color: #3a2a1a; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+@keyframes shake  { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+@keyframes bounce { 0%{transform:scale(1)} 40%{transform:scale(1.04)} 100%{transform:scale(1)} }
+.fu { animation: fadeUp .36s ease-out both; }
+.sk { animation: shake .38s ease-out; }
+.bc { animation: bounce .32s ease-out; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div>
+    <div class="tb-title">Just Ask Ruby! 💌</div>
+    <div class="tb-sub">Advice Letter Game · English</div>
+  </div>
+  <div id="tb-right">
+    <div id="tb-hearts"></div>
+    <div id="tb-score"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div id="app"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// CONFIG  ← hier anpassen
+// ═══════════════════════════════════════════════════════════
+const CONFIG = {
+  studentName : 'Lasse',
+  totalHearts : 5,
+};
+
+// ═══════════════════════════════════════════════════════════
+// VOCAB DATA
+// ═══════════════════════════════════════════════════════════
+const ALL_VOCAB = [
+  { en:'headache',            de:'Kopfschmerzen / Kopfweh' },
+  { en:'backache',            de:'Rückenschmerzen / Rückenweh' },
+  { en:'stomachache',         de:'Bauchschmerzen / Bauchweh' },
+  { en:'to feel sick',        de:'Übelkeit verspüren / sich schlecht fühlen' },
+  { en:'cold',                de:'Erkältung' },
+  { en:'cough',               de:'Husten' },
+  { en:'fever',               de:'Fieber' },
+  { en:'pill',                de:'Pille / Tablette' },
+  { en:'prescription',        de:'Rezept (für Arzneimittel)' },
+  { en:'ointment',            de:'Salbe' },
+  { en:'pain',                de:'Schmerz' },
+  { en:'to hurt',             de:'verletzen / weh tun' },
+  { en:'to twist your ankle', de:'sich den Knöchel verrenken' },
+  { en:'shoulder',            de:'Schulter' },
+  { en:'ankle',               de:'Knöchel' },
+  { en:'to train',            de:'trainieren' },
+  { en:'to cheer',            de:'anfeuern / jubeln / zujubeln' },
+  { en:'unfair',              de:'unfair' },
+  { en:'trial',               de:'Qualifikation' },
+  { en:'to look out',         de:'aufpassen' },
+  { en:'chant',               de:'Sprechgesang' },
+  { en:'to leave',            de:'losgehen' },
+  { en:'not yet',             de:'noch nicht' },
+  { en:'individual',          de:'individuell / einzeln' },
+  { en:'running',             de:'Laufen / Rennen' },
+  { en:'to have a look',      de:'anschauen' },
+  { en:"shouldn't",           de:'sollte(n) nicht' },
+  { en:'mile',                de:'Meile' },
+  { en:'area',                de:'Areal / Gebiet / Fläche' },
+  { en:'yet',                 de:'schon / noch' },
+];
+
+const EASY_DE_EN = ['headache','backache','cold','cough','fever','pill','pain','unfair','shoulder','ankle','running','yet','individual'];
+
+// ═══════════════════════════════════════════════════════════
+// PHRASE DATA
+// ═══════════════════════════════════════════════════════════
+const PHRASE_QS = [
+  { t:'My ________ is to be self-critical.',          key:'advice',  de:'Mein Ratschlag wäre, selbstkritisch zu sein.',                        full:'My advice is to be self-critical.' },
+  { t:"Why don't you ________ your friend over?",     key:'invite',  de:'Warum lädst du deinen Freund nicht zu dir nach Hause ein?',           full:"Why don't you invite your friend over?" },
+  { t:'The next step is to ________ to your friend.', key:'talk',    de:'Der nächste Schritt wäre, mit deinem Freund zu reden.',               full:'The next step is to talk to your friend.' },
+  { t:"I'm sorry you're ________ so upset.",          key:'feeling', de:'Es tut mir leid, dass du dich so aufgewühlt fühlst.',                 full:"I'm sorry you're feeling so upset." },
+  { t:'Have you ________ texting her yet?',           key:'tried',   de:'Hast du schon versucht, ihr eine Nachricht zu schicken?',             full:'Have you tried texting her yet?' },
+];
+
+// ═══════════════════════════════════════════════════════════
+// LETTER DATA
+// ═══════════════════════════════════════════════════════════
+const PROB_SCENARIO =
+`Dein Szenario:
+Du hast letzte Woche beim Fußball einen großen Streit mit deinem besten Freund. Seitdem redet er nicht mehr mit dir und antwortet nicht auf deine Nachrichten. Er blockiert sogar deine Anrufe. Du willst ihn nicht verlieren – er ist einer deiner engsten Freunde.
+
+Aufgabe: Schreib einen Brief an die Kolumne "Just Ask Ruby" und bitte Ruby um Rat!`;
+
+const PROB_PHRASES = [
+  "I'm writing to you because ...",
+  'Last week ...',
+  'I feel really sad / angry / confused ...',
+  "I don't know what to do ...",
+  'Can you please help me?',
+  'I would really like to hear your advice.',
+];
+
+const ADV_LETTER =
+`Dear Agony Aunt,
+
+I'm writing to you because I don't know what to do. Last month I started at a new school and it's really hard. I had a good friend from my old school – his name is Tom – but since I moved, we never talk anymore. He never answers my messages. At my new school I sit next to a girl called Mia. She is nice, but she always talks about her old friends and I feel left out. I feel sad and lonely every day. My parents say everything will be fine, but I don't believe them. I even feel sick every morning before school.
+
+Can you please help me? I would really like to hear your advice!
+
+Bye,
+Alex`;
+
+const ADV_PHRASES = [
+  'My advice is to ...',
+  "Why don't you ...?",
+  'The next step is to ...',
+  "It's always a good idea to ...",
+  "You're having a hard time ...",
+  "I'm sorry you're feeling ...",
+  'Have you tried ...?',
+  'Please stop ...',
+  'I hope you ...',
+];
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+const S = {
+  stage:'intro', hearts:CONFIG.totalHearts, score:0,
+  vQs:[], vIdx:0, vFb:null, vIn:'',
+  pIdx:0, pIn:'', pFb:null,
+  probText:'', probRes:null, evalProb:false,
+  advText:'',  advRes:null,  evalAdv:false,
+};
+
+// ═══════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function shuf(a){ return [...a].sort(()=>Math.random()-.5); }
+
+function normStr(s){
+  return s.toLowerCase().trim().replace(/^to\s+/,'').replace(/\s*\(.*?\)/g,'').replace(/\s+/g,' ').trim();
+}
+function checkFree(inp,acc){
+  const u=normStr(inp); if(u.length<2) return false;
+  return acc.some(a=>{ const an=normStr(a); return an===u||(an.includes(u)&&u.length>=3)||(u.includes(an)&&an.length>=3); });
+}
+
+function buildVocabQs(){
+  const easy  = shuf(ALL_VOCAB.filter(v=>EASY_DE_EN.includes(v.en)));
+  const hard  = shuf(ALL_VOCAB.filter(v=>!EASY_DE_EN.includes(v.en)));
+  const deEn  = easy.slice(0,3);
+  const pool  = shuf([...hard,...easy.slice(3)]);
+  const enDe  = pool.slice(0,3);
+  const mc    = pool.slice(3,7);
+
+  const mcQs = mc.map(item=>{
+    const opts=shuf([item.de,...shuf(ALL_VOCAB.filter(v=>v.de!==item.de)).slice(0,3).map(v=>v.de)]);
+    return {type:'mc',prompt:item.en,label:'Was bedeutet auf Deutsch?',correct:item.de,options:opts};
+  });
+  const enDeQs = enDe.map(item=>({
+    type:'ft',dir:'en2de',prompt:item.en,label:'Schreib die deutsche Übersetzung:',
+    correct:item.de,acc:item.de.split('/').map(s=>s.trim()),ph:'auf Deutsch...'
+  }));
+  const deEnQs = deEn.map(item=>({
+    type:'ft',dir:'de2en',prompt:item.de.split('/')[0].trim(),label:'Schreib das englische Wort:',
+    correct:item.en,acc:[item.en,item.en.replace(/^to\s+/,''),...item.en.split(',').map(s=>s.trim())].filter(Boolean),ph:'auf Englisch...'
+  }));
+
+  const rest=shuf([...mcQs.slice(2),...enDeQs,...deEnQs]);
+  return [...mcQs.slice(0,2),...rest];
+}
+
+function hearts(n,total){
+  return Array.from({length:total}).map((_,i)=>
+    `<span style="font-size:18px;filter:${i<n?'none':'grayscale(1) opacity(.3)'}">❤️</span>`
+  ).join('');
+}
+
+function tags(arr){
+  return `<div class="tags">${arr.map(p=>`<span class="tag">${esc(p)}</span>`).join('')}</div>`;
+}
+
+function phraseHtml(tmpl){
+  return tmpl.split('________').map((p,i,a)=>esc(p)+(i<a.length-1?'<span class="blank"></span>':'')).join('');
+}
+
+function gramHtml(errs){
+  if(!errs) return '';
+  if(!errs.length) return `<div class="fb-ok"><strong style="color:#256325">✅ Keine Grammatik- oder Rechtschreibfehler – sauber!</strong></div>`;
+  const rows=errs.filter(e=>e.wrong&&e.correct).map(e=>`
+    <div class="gram-row">
+      <span style="text-decoration:line-through;color:#c93c12;font-style:italic;font-size:15px">"${esc(e.wrong)}"</span>
+      <span style="color:#777;margin:0 6px">→</span>
+      <span style="color:#256325;font-weight:bold;font-size:15px">"${esc(e.correct)}"</span>
+      ${e.note?`<div style="color:#7a5510;font-size:13px;margin-top:4px">💡 ${esc(e.note)}</div>`:''}
+    </div>`).join('');
+  return `<div class="fb-gram"><strong style="color:#7a5510;display:block;margin-bottom:10px;font-size:14px">🔍 Grammatik &amp; Rechtschreibung:</strong>${rows}</div>`;
+}
+
+function feedbackHtml(res,type,nextFn,nextLabel){
+  const sc=Math.min(10,Math.max(0,Math.round(Number(res.score)||0)));
+  const icon=sc>=8?'🌟':sc>=5?'👍':'💪';
+  const ch=res.checks||{};
+
+  let checkRows='';
+  if(type==='prob'){
+    [['greeting','Greeting (Dear Ruby / Dear ...)'],['problem','Problem klar erklärt'],['feelings','Gefühle ausgedrückt'],['request','Um Rat gebeten']]
+      .forEach(([k,l])=>{ checkRows+=`<div class="chk"><span style="font-size:18px">${ch[k]?'✅':'❌'}</span><span style="color:${ch[k]?'#256325':'#7a2020'}">${l}</span></div>`; });
+  } else {
+    [['greeting','Greeting (Dear Alex / Dear ...)'],['empathy','Empathy – Verständnis zeigen'],['advice','≥ 2 konkrete Ratschläge'],['closing','Closing (I hope / Yours ...)']]
+      .forEach(([k,l])=>{ checkRows+=`<div class="chk"><span style="font-size:18px">${ch[k]?'✅':'❌'}</span><span style="color:${ch[k]?'#256325':'#7a2020'}">${l}</span></div>`; });
+    const pc=ch.phraseCount||0;
+    checkRows+=`<div class="chk"><span style="font-size:18px">${pc>=4?'✅':pc>=2?'⚠️':'❌'}</span><span>Useful Phrases: <strong>${pc}</strong>${pc<4?' <span style="color:#9a6a00;font-size:12px">(Ziel: mind. 4)</span>':''}</span></div>`;
+  }
+
+  // Phrase checklist
+  let phraseList='';
+  if(res.foundPhrases&&res.foundPhrases.length){
+    const rows=res.foundPhrases.map(p=>`
+      <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f5ede3;font-size:13px">
+        <span style="font-size:16px;flex-shrink:0">${p.ok?'✅':'⬜'}</span>
+        <span style="color:${p.ok?'#256325':'#9a8a7a'};${p.ok?'font-weight:bold':''}">${esc(p.label)}</span>
+      </div>`).join('');
+    phraseList=`
+      <div style="background:#f9f5f0;border-radius:10px;padding:14px 16px;margin-bottom:11px">
+        <strong style="font-size:13px;color:#2a1a0a;display:block;margin-bottom:8px">📋 Phrasen-Check:</strong>
+        ${rows}
+      </div>`;
+  }
+
+  return `
+    <div class="card fu">
+      <div style="text-align:center;margin-bottom:22px">
+        <div style="font-size:52px">${icon}</div>
+        <h2 style="color:#c93c12;font-size:22px;margin:10px 0 4px">${esc(res.headline||'Gut gemacht!')}</h2>
+        <div style="font-size:28px;font-weight:bold;color:#c93c12">${sc} / 10 Punkten</div>
+      </div>
+      <div style="margin-bottom:18px">${checkRows}</div>
+      ${phraseList}
+      ${res.strengths?`<div class="fb-ok"><strong style="color:#256325">👍 Das hast du gut gemacht:</strong><p style="margin:5px 0 0;color:#256325;line-height:1.6;font-size:14px">${esc(res.strengths)}</p></div>`:''}
+      ${res.improvements?`<div class="fb-warn"><strong style="color:#7a6510">✏️ Das könntest du verbessern:</strong><p style="margin:5px 0 0;color:#7a6510;line-height:1.6;font-size:14px">${esc(res.improvements)}</p></div>`:''}
+      <button class="btn btn-full" style="margin-top:8px" onclick="${nextFn}()">${nextLabel}</button>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER STAGES
+// ═══════════════════════════════════════════════════════════
+function renderIntro(){
+  return `
+    <div class="card fu" style="text-align:center">
+      <div style="font-size:64px;margin-bottom:8px">💌</div>
+      <h1 style="color:#c93c12;font-size:30px;letter-spacing:1px;margin-bottom:6px">JUST ASK RUBY!</h1>
+      <p style="color:#7a6a58;font-size:16px;margin-bottom:26px">Das Advice-Letter-Spiel für <strong>${esc(CONFIG.studentName)}</strong></p>
+      <div style="background:#fff8f3;border:2px solid #f0d8cc;border-radius:12px;padding:18px 22px;text-align:left;margin-bottom:24px">
+        <div style="font-weight:bold;color:#c93c12;margin-bottom:12px;font-size:15px">📋 Das erwartet dich:</div>
+        ${[['❤️','Stage 1','Vokabeln – Multiple Choice + Freitext EN↔DE'],
+           ['✏️','Stage 2','Advice Phrases – Lücken ausfüllen'],
+           ['📨','Stage 3a','Problem Letter – schreib einen Kummer-Brief!'],
+           ['📬','Stage 3b','Advice Letter – antworte als Ruby!']]
+          .map(([ic,s,d])=>`<div style="display:flex;align-items:flex-start;gap:10px;margin:9px 0"><span style="font-size:18px;flex-shrink:0">${ic}</span><span><strong>${s}:</strong> <span style="color:#5a4a3a;font-size:14px">${d}</span></span></div>`).join('')}
+        <div style="font-size:12px;color:#9a8a7a;margin-top:12px;padding-top:10px;border-top:1px solid #f0e0d0">
+          ${CONFIG.totalHearts} Leben ❤️ – falsche Antworten in Stage 1 &amp; 2 kosten eines.
+        </div>
+      </div>
+      <button class="btn btn-big" onclick="startGame()">Los geht's! 🚀</button>
+    </div>`;
+}
+
+function renderVocab(){
+  if(!S.vQs.length) return '';
+  const q=S.vQs[S.vIdx];
+  const pct=((S.vIdx/S.vQs.length)*100).toFixed(1);
+  const tl=q.type==='mc'?'🎯 Multiple Choice':q.dir==='en2de'?'✍️ Englisch → Deutsch':'✍️ Deutsch → Englisch';
+
+  let body='';
+  if(S.vFb){
+    body=`<div class="vfb ${S.vFb.ok?'vfb-ok':'vfb-err'}">${S.vFb.ok?'✅ Richtig!':'❌ Antwort: '+esc(S.vFb.ans)}</div>`;
+  } else if(q.type==='mc'){
+    body=q.options.map((o,i)=>`<button class="opt" onclick="handleMC(${i})">${esc(o)}</button>`).join('');
+  } else {
+    body=`<div class="flex-row" style="margin-top:0">
+      <input type="text" id="vi" style="flex:1;max-width:220px" value="${esc(S.vIn)}" placeholder="${esc(q.ph)}" oninput="S.vIn=this.value" onkeydown="if(event.key==='Enter')handleFreeVocab()">
+      <button class="btn" onclick="handleFreeVocab()">Prüfen ✓</button>
+    </div>`;
+  }
+
+  return `
+    <div class="fu">
+      <span class="badge">Stage 1: Vokabeln</span>
+      <div class="row-meta"><span>${tl}</span><span>${S.vIdx+1} / ${S.vQs.length}</span></div>
+      <div class="pb"><div class="pf" style="width:${pct}%"></div></div>
+      <div class="card" id="qc">
+        <p style="color:#9a8a7a;font-size:13px;margin-bottom:6px">${esc(q.label)}</p>
+        <h2 style="color:#c93c12;margin-bottom:22px;font-size:26px;font-style:italic">"${esc(q.prompt)}"</h2>
+        ${body}
+      </div>
+    </div>`;
+}
+
+function renderPhrases(){
+  const q=PHRASE_QS[S.pIdx];
+  const pct=((S.pIdx/PHRASE_QS.length)*100).toFixed(1);
+
+  let body='';
+  if(S.pFb){
+    body=S.pFb.ok
+      ?`<div class="vfb vfb-ok"><strong>✅ Richtig!</strong> → <em>${esc(S.pFb.full)}</em></div>`
+      :`<div class="vfb vfb-err"><strong>❌ Gesuchtes Wort: "${esc(S.pFb.key)}"</strong><br><span style="font-size:13px">→ ${esc(S.pFb.full)}</span></div>`;
+  } else {
+    body=`<div class="flex-row" style="margin-top:0">
+      <input type="text" id="pi" style="width:180px" value="${esc(S.pIn)}" placeholder="Dein Wort..." oninput="S.pIn=this.value" onkeydown="if(event.key==='Enter')handlePhrase()">
+      <button class="btn" onclick="handlePhrase()">Prüfen ✓</button>
+    </div>`;
+  }
+
+  return `
+    <div class="fu">
+      <span class="badge">Stage 2: Advice Phrases</span>
+      <div class="row-meta"><span>✏️ Lücke ausfüllen</span><span>${S.pIdx+1} / ${PHRASE_QS.length}</span></div>
+      <div class="pb"><div class="pf" style="width:${pct}%"></div></div>
+      <div class="card" id="qc">
+        <p style="color:#9a8a7a;font-size:13px;margin-bottom:10px">Füll die Lücke aus:</p>
+        <div class="phrase">${phraseHtml(q.t)}</div>
+        <div class="clue">📖 <em>auf Deutsch: "${esc(q.de)}"</em></div>
+        ${body}
+      </div>
+    </div>`;
+}
+
+function renderLetterProblem(){
+  let content='';
+
+  if(S.probRes){
+    content=feedbackHtml(S.probRes,'prob','goToAdvice','Weiter zu Stage 3b: Advice Letter 📬');
+  } else {
+    const len=S.probText.trim().length;
+    const rdy=len>=50;
+    content=`
+      <div class="card">
+        <div style="font-weight:bold;color:#2a1a0a;margin-bottom:6px">✍️ Schreib deinen Brief an Ruby:</div>
+        <div style="color:#9a8a7a;font-size:13px;margin-bottom:14px">Struktur: Greeting → Problem → Gefühle → Um Hilfe bitten</div>
+        <textarea id="pt" oninput="S.probText=this.value" ${S.evalProb?'disabled':''}>${esc(S.probText)}</textarea>
+        <div class="flex-row">
+          <button class="btn" onclick="evalProb()">Abschicken 📬</button>
+          <span id="prob-hint" style="font-size:13px;color:${rdy?'#5a9a5a':'#9a8a7a'}">${rdy?'✓ Bereit':'noch '+(50-len)+' Zeichen min.'}</span>
+        </div>
+      </div>`;
+  }
+
+  return `
+    <div class="fu">
+      <span class="badge">Stage 3a: Problem Letter 📨</span>
+      <div class="card" style="border-left:4px solid #c93c12"><pre class="letter-pre">${esc(PROB_SCENARIO)}</pre></div>
+      <div class="card" style="background:#fff8f3;border:1.5px solid #f0d8cc">
+        <div style="color:#c93c12;font-weight:bold;font-size:13px;margin-bottom:10px">💬 Hilfreiche Phrasen:</div>
+        ${tags(PROB_PHRASES)}
+      </div>
+      ${content}
+    </div>`;
+}
+
+function renderLetterAdvice(){
+  let content='';
+
+  if(S.advRes){
+    content=feedbackHtml(S.advRes,'adv','goToResults','Zum Ergebnis! 🏆');
+  } else {
+    const len=S.advText.trim().length;
+    const rdy=len>=50;
+    content=`
+      <div class="card">
+        <div style="font-weight:bold;color:#2a1a0a;margin-bottom:6px">✍️ Schreib als Ruby eine Antwort an Alex:</div>
+        <div style="color:#9a8a7a;font-size:13px;margin-bottom:14px">Struktur: Greeting → Empathy → Advice (mind. 2×) → Closing</div>
+        <textarea id="at" oninput="S.advText=this.value" ${S.evalAdv?'disabled':''}>${esc(S.advText)}</textarea>
+        <div class="flex-row">
+          <button class="btn" onclick="evalAdv()">Abschicken 📬</button>
+          <span id="adv-hint" style="font-size:13px;color:${rdy?'#5a9a5a':'#9a8a7a'}">${rdy?'✓ Bereit':'noch '+(50-len)+' Zeichen min.'}</span>
+        </div>
+      </div>`;
+  }
+
+  return `
+    <div class="fu">
+      <span class="badge">Stage 3b: Advice Letter 📬</span>
+      <div class="card" style="border-left:4px solid #c93c12">
+        <div style="color:#c93c12;font-weight:bold;font-size:13px;margin-bottom:10px">📨 Problem Letter – lies das zuerst:</div>
+        <pre class="letter-pre">${esc(ADV_LETTER)}</pre>
+      </div>
+      <div class="card" style="background:#fff8f3;border:1.5px solid #f0d8cc">
+        <div style="color:#c93c12;font-weight:bold;font-size:13px;margin-bottom:10px">🧰 Useful Phrases – mindestens 3 benutzen!</div>
+        ${tags(ADV_PHRASES)}
+      </div>
+      ${content}
+    </div>`;
+}
+
+function renderResults(){
+  const icon=S.score>=30?'🏆':S.score>=20?'🌟':'💪';
+  let letters='';
+  if(S.probText||S.advText){
+    letters=`<div class="card" style="margin-top:16px">
+      <div style="color:#c93c12;font-weight:bold;margin-bottom:14px;font-size:14px">📝 Deine Briefe zum Nachschauen:</div>
+      ${S.probText?`<div style="font-size:13px;color:#9a8a7a;margin-bottom:6px;font-weight:bold">Stage 3a – Problem Letter:</div><pre class="letter-ref" style="margin-bottom:20px">${esc(S.probText)}</pre>`:''}
+      ${S.advText?`<div style="font-size:13px;color:#9a8a7a;margin-bottom:6px;font-weight:bold">Stage 3b – Advice Letter:</div><pre class="letter-ref">${esc(S.advText)}</pre>`:''}
+    </div>`;
+  }
+  return `
+    <div class="fu">
+      <div class="card" style="text-align:center">
+        <div style="font-size:72px">${icon}</div>
+        <h2 style="color:#c93c12;font-size:26px;margin:10px 0 4px">Gut gemacht, ${esc(CONFIG.studentName)}!</h2>
+        <p style="color:#7a6a58;margin-bottom:22px">Alle Stages geschafft!</p>
+        <div class="score-box">
+          <div style="font-size:52px;font-weight:bold;line-height:1">${S.score} <span style="font-size:24px;opacity:.7">/ 35</span></div>
+          <div style="font-size:15px;opacity:.85;margin-top:4px">Gesamtpunkte</div>
+          <div style="font-size:12px;opacity:.7;margin-top:6px">(10 Vokabeln + 5 Phrasen + 10 Brief 1 + 10 Brief 2)</div>
+        </div>
+        <button class="btn" style="font-size:16px;padding:13px 36px" onclick="startGame()">Nochmal spielen 🔄</button>
+      </div>
+      ${letters}
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// MAIN RENDER
+// ═══════════════════════════════════════════════════════════
+function render(){
+  const stages={intro:renderIntro,vocab:renderVocab,phrases:renderPhrases,letter_problem:renderLetterProblem,letter_advice:renderLetterAdvice,results:renderResults};
+  document.getElementById('app').innerHTML=(stages[S.stage]||renderIntro)();
+  const showRight=!['intro','results'].includes(S.stage);
+  document.getElementById('tb-right').style.display=showRight?'flex':'none';
+  document.getElementById('tb-hearts').innerHTML=hearts(S.hearts,CONFIG.totalHearts);
+  document.getElementById('tb-score').textContent='⭐ '+S.score+' Pkt.';
+}
+
+// ═══════════════════════════════════════════════════════════
+// HANDLERS
+// ═══════════════════════════════════════════════════════════
+function startGame(){
+  S.vQs=buildVocabQs(); S.vIdx=0; S.vFb=null; S.vIn='';
+  S.pIdx=0; S.pIn=''; S.pFb=null;
+  S.probText=''; S.probRes=null; S.evalProb=false;
+  S.advText=''; S.advRes=null; S.evalAdv=false;
+  S.hearts=CONFIG.totalHearts; S.score=0;
+  S.stage='vocab'; render();
+}
+
+function setApiKey(){
+  const el=document.getElementById('aki');
+  if(el&&el.value.trim()){ CONFIG.apiKey=el.value.trim(); render(); }
+}
+
+function flash(ok){
+  const c=document.getElementById('qc'); if(!c) return;
+  c.classList.add(ok?'bc':'sk');
+}
+
+function nextVocab(){
+  S.vFb=null; S.vIn='';
+  if(S.vIdx+1>=S.vQs.length) S.stage='phrases'; else S.vIdx++;
+  render();
+}
+
+function handleMC(i){
+  if(S.vFb) return;
+  const q=S.vQs[S.vIdx], opt=q.options[i], ok=opt===q.correct;
+  S.vFb={ok,ans:q.correct}; if(ok) S.score++; else S.hearts=Math.max(0,S.hearts-1);
+  render(); flash(ok); setTimeout(nextVocab,1300);
+}
+
+function handleFreeVocab(){
+  if(S.vFb) return;
+  const val=(document.getElementById('vi')||{value:S.vIn}).value;
+  if(!val.trim()) return;
+  const q=S.vQs[S.vIdx];
+  const ok=checkFree(val,q.acc);
+  S.vIn=val; S.vFb={ok,ans:q.correct};
+  if(ok) S.score++; else S.hearts=Math.max(0,S.hearts-1);
+  render(); flash(ok); setTimeout(nextVocab,1800);
+}
+
+function handlePhrase(){
+  if(S.pFb) return;
+  const val=(document.getElementById('pi')||{value:S.pIn}).value;
+  if(!val.trim()) return;
+  const q=PHRASE_QS[S.pIdx];
+  const u=val.trim().toLowerCase();
+  const ok=u===q.key||u.includes(q.key)||(q.key.includes(u)&&u.length>=3);
+  S.pIn=val; S.pFb={ok,key:q.key,full:q.full};
+  if(ok) S.score++; else S.hearts=Math.max(0,S.hearts-1);
+  render(); flash(ok);
+  setTimeout(()=>{ S.pFb=null; S.pIn=''; if(S.pIdx+1>=PHRASE_QS.length) S.stage='letter_problem'; else S.pIdx++; render(); },1900);
+}
+
+function evalProb(){
+  const ta=document.getElementById('pt'); if(ta) S.probText=ta.value;
+  if(S.probText.trim().length<50){
+    const hint=document.getElementById('prob-hint');
+    if(hint){ hint.style.color='#c93c12'; setTimeout(()=>{ hint.style.color=''; },1500); }
+    return;
+  }
+  const res=checkLetterLocal(S.probText,'prob');
+  S.probRes=res;
+  S.score+=Math.min(10,Math.max(0,res.score||0));
+  render();
+}
+
+function evalAdv(){
+  const ta=document.getElementById('at'); if(ta) S.advText=ta.value;
+  if(S.advText.trim().length<50){
+    const hint=document.getElementById('adv-hint');
+    if(hint){ hint.style.color='#c93c12'; setTimeout(()=>{ hint.style.color=''; },1500); }
+    return;
+  }
+  const res=checkLetterLocal(S.advText,'adv');
+  S.advRes=res;
+  S.score+=Math.min(10,Math.max(0,res.score||0));
+  render();
+}
+
+function goToAdvice(){ S.stage='letter_advice'; render(); }
+function goToResults(){ S.stage='results'; render(); }
+
+// ═══════════════════════════════════════════════════════════
+// LOKALE BRIEF-AUSWERTUNG (kein API Key nötig)
+// ═══════════════════════════════════════════════════════════
+function checkLetterLocal(text, type) {
+  // Normalisierung: lowercase + typografische Apostrophe angleichen
+  const lower = text.toLowerCase()
+    .replace(/[\u2018\u2019\u02BC]/g, "'")
+    .replace(/don't/g, "don't")
+    .replace(/i'm/g,   "i'm")
+    .replace(/you're/g,"you're")
+    .replace(/it's/g,  "it's")
+    .replace(/there's/g,"there's");
+
+  const hasGreeting = /^dear\s/m.test(lower);
+  const hasClosing  = /(yours|bye|best wishes|take care|see you|i hope you|sincerely)/.test(lower);
+
+  if (type === 'prob') {
+    const phrases = [
+      { label:"I'm writing to you because ...", match:["writing to you because","writing to you"] },
+      { label:"Last week / Last month ...",     match:["last week","last month"] },
+      { label:"I feel really sad / angry / confused ...", match:["i feel really","i feel sad","i feel angry","i feel confused","i feel lonely","i feel lost","i feel upset"] },
+      { label:"I don't know what to do ...",   match:["don't know what to do","dont know what to do","don't know what"] },
+      { label:"Can you please help me?",        match:["can you please help","please help me","please help"] },
+      { label:"I would really like to hear your advice.", match:["would really like to hear","like to hear your advice","hear your advice"] },
+    ];
+
+    const found = phrases.map(p => ({ ...p, ok: p.match.some(m => lower.includes(m)) }));
+    const foundCount = found.filter(p => p.ok).length;
+
+    const checks = {
+      greeting: hasGreeting,
+      problem:  found[0].ok || found[1].ok,
+      feelings: found[2].ok || found[3].ok,
+      request:  found[4].ok || found[5].ok,
+    };
+    const checkCount = Object.values(checks).filter(Boolean).length;
+    const score = Math.min(10, Math.round(checkCount * 1.5 + foundCount * 0.5 + (hasClosing ? 0.5 : 0)));
+
+    let headline, strengths, improvements;
+    const missing = found.filter(p => !p.ok).map(p => '"' + p.label + '"');
+    if (foundCount >= 5) {
+      headline  = 'Ausgezeichnet – fast alle Phrasen drin! 🌟';
+      strengths = `Du hast ${foundCount} von ${phrases.length} hilfreichen Phrasen eingebaut. Sehr stark!`;
+      improvements = hasClosing ? 'Kaum etwas zu verbessern!' : 'Noch ein schöner Abschluss wäre perfekt (z.B. "Bye, ..." oder "Yours, ...").';
+    } else if (foundCount >= 3) {
+      headline  = 'Gut gemacht! 👍';
+      strengths = `Du hast ${foundCount} von ${phrases.length} Phrasen verwendet.`;
+      improvements = 'Noch nicht benutzt: ' + missing.slice(0, 2).join(' und ') + '.';
+    } else {
+      headline  = 'Noch Luft nach oben! 💪';
+      strengths = foundCount > 0 ? `Du hast ${foundCount} Phrase(n) verwendet – weiter so!` : 'Dein Brief hat die richtige Länge – jetzt bau mehr Phrasen ein!';
+      improvements = 'Bau mindestens 4 der vorgeschlagenen Phrasen ein. Noch nicht benutzt: ' + missing.slice(0, 3).join(', ') + '.';
+    }
+    return { score, checks, headline, strengths, improvements, grammarErrors: [], foundPhrases: found };
+
+  } else {
+    const phrases = [
+      { label:"My advice is to ...",                  match:["my advice is to","my advice is"] },
+      { label:"Why don't you ...?",                   match:["why don't you","why dont you"] },
+      { label:"The next step is to ...",              match:["the next step is to","next step is"] },
+      { label:"It's always a good idea to ...",       match:["it's always a good idea","its always a good idea","always a good idea"] },
+      { label:"You're having a hard time ...",        match:["you're having a hard time","youre having a hard time","having a hard time"] },
+      { label:"I'm sorry you're feeling ...",         match:["i'm sorry you're","im sorry youre","i'm sorry you","sorry you're feeling","sorry you are"] },
+      { label:"Have you tried ...?",                  match:["have you tried"] },
+      { label:"Please stop ...",                      match:["please stop"] },
+      { label:"I hope you ...",                       match:["i hope you","hope you"] },
+    ];
+
+    const found = phrases.map(p => ({ ...p, ok: p.match.some(m => lower.includes(m)) }));
+    const foundCount = found.filter(p => p.ok).length;
+    const adviceCount = [0,1,2,3,6,7].filter(i => found[i].ok).length;
+    const empathyFound = [4,5].some(i => found[i].ok);
+
+    const checks = {
+      greeting:    hasGreeting,
+      empathy:     empathyFound,
+      advice:      adviceCount >= 2,
+      closing:     hasClosing || found[8].ok,
+      phraseCount: foundCount,
+    };
+    const score = Math.min(10, Math.round(foundCount * 1.1 + (hasGreeting?0.5:0) + (hasClosing?0.5:0) + (empathyFound?0.5:0) + (adviceCount>=2?0.5:0)));
+
+    const missing = found.filter(p => !p.ok).map(p => '"' + p.label + '"');
+    let headline, strengths, improvements;
+    if (foundCount >= 6) {
+      headline  = 'Brilliant – fast wie die echte Ruby! 🌟';
+      strengths = `Wow – ${foundCount} von ${phrases.length} Phrasen eingebaut! Sehr hohes Niveau.`;
+      improvements = hasGreeting ? 'Fast perfekt!' : 'Tipp: Vergiss nicht das Greeting (Dear Alex,)!';
+    } else if (foundCount >= 4) {
+      headline  = 'Sehr gut! 👍';
+      strengths = `Du hast ${foundCount} Phrasen verwendet – eine solide Antwort!`;
+      improvements = 'Noch nicht benutzt: ' + missing.slice(0, 2).join(' und ') + '.';
+    } else {
+      headline  = 'Guter Anfang! 💪';
+      strengths = foundCount > 0 ? `Du hast ${foundCount} Phrasen verwendet.` : 'Du hast angefangen – super!';
+      improvements = 'Ziel: mindestens 4 Phrasen! Noch nicht benutzt: ' + missing.slice(0, 3).join(', ') + '.';
+    }
+    return { score, checks, headline, strengths, improvements, grammarErrors: [], foundPhrases: found };
+  }
+}
+
+// ─── START ───
+render();
+</script>
+</body>
+</html>
